@@ -1,1 +1,60 @@
-Hello world
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ma page</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 2rem 1rem;
+      line-height: 1.6;
+      text-align: center;
+    }
+    .video {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+    }
+    .video iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    #texte {
+      margin-top: 2rem;
+      opacity: 0;
+      transition: opacity 1.5s ease;
+    }
+    #texte.visible { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <div class="video">
+    <iframe
+      src="https://youtu.be/2a55eQPEaW8?t=45"
+      title="Vidéo YouTube"
+      allow="autoplay; encrypted-media; picture-in-picture"
+      allowfullscreen>
+    </iframe>
+  </div>
+
+  <div id="texte">
+    <h1>Joyeux Noel</h1>
+    <p>Ma chérie</p>
+  </div>
+
+  <script>
+    // Le texte apparaît en fondu 2 secondes après l'ouverture
+    setTimeout(() => {
+      document.getElementById("texte").classList.add("visible");
+    }, 2000);
+  </script>
+
+</body>
+</html>
