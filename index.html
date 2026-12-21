@@ -13,6 +13,23 @@
       line-height: 1.6;
       text-align: center;
     }
+    /* Écran d'accueil */
+    #accueil {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #111;
+      z-index: 10;
+    }
+    #accueil button {
+      font-size: 1.5rem;
+      padding: 1rem 2.5rem;
+      border: 0;
+      border-radius: 999px;
+      cursor: pointer;
+    }
     .video {
       position: relative;
       width: 100%;
@@ -35,26 +52,37 @@
 </head>
 <body>
 
+  <div id="accueil">
+    <button id="entrer">▶ Joyeux Noël</button>
+  </div>
+
   <div class="video">
     <iframe
-    src="https://www.youtube.com/embed/2a55eQPEaW8?start=45&autoplay=1&mute=1"
-    title="Vidéo YouTube"
-    allow="autoplay; encrypted-media; picture-in-picture"
-    referrerpolicy="strict-origin-when-cross-origin"
-    allowfullscreen>
-  </iframe>
+      id="lecteur"
+      title="Vidéo YouTube"
+      allow="autoplay; encrypted-media; picture-in-picture"
+      referrerpolicy="strict-origin-when-cross-origin"
+      allowfullscreen>
+    </iframe>
   </div>
 
   <div id="texte">
-    <h1>Joyeux Noel</h1>
-    <p>Ma chérie</p>
+    <h1></h1>
+    <p>Mise à niveau Hogwarts Legacy Edition Nintendo Switch 2</p>
   </div>
 
   <script>
-    // Le texte apparaît en fondu 2 secondes après l'ouverture
-    setTimeout(() => {
-      document.getElementById("texte").classList.add("visible");
-    }, 2000);
+    document.getElementById("entrer").addEventListener("click", () => {
+      // Le clic autorise la lecture avec le son
+      document.getElementById("lecteur").src =
+        "https://www.youtube.com/embed/2a55eQPEaW8?start=45&autoplay=1";
+      document.getElementById("accueil").style.display = "none";
+
+      // Le texte apparaît en fondu 2 secondes plus tard
+      setTimeout(() => {
+        document.getElementById("texte").classList.add("visible");
+      }, 2000);
+    });
   </script>
 
 </body>
