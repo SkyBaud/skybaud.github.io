@@ -75,7 +75,8 @@
       display: block;
       width: 100%;
       height: 200px;
-      object-fit: cover;
+      object-fit: contain;
+      background: #f3f3f3;
     }
     .cadre p {
       margin: 0;
@@ -86,7 +87,7 @@
 <body>
 
   <div id="accueil">
-    <button id="entrer">▶ Entrer</button>
+    <button id="entrer">Joyeux Noël ▶</button>
   </div>
 
   <div class="video">
@@ -105,31 +106,62 @@
 
   <div id="cadres">
     <div class="cadre">
-      <img src="image1.jpg" alt="Objet 1">
-      <p>Abonnement de 6 mois à HBO MAX</p>
+      <img data-src="image1.jpg" alt="Objet 1">
+      <p>Message du cadre 1</p>
     </div>
     <div class="cadre">
-      <img src="image2.jpg" alt="Objet 2">
-      <p>Station météo</p>
+      <img data-src="image2.jpg" alt="Objet 2">
+      <p>Message du cadre 2</p>
     </div>
     <div class="cadre">
-      <img src="image3.jpg" alt="Objet 3">
-      <p>Sac vert</p>
+      <img data-src="image3.jpg" alt="Objet 3">
+      <p>Message du cadre 3</p>
     </div>
     <div class="cadre">
-      <img src="image4.png" alt="Objet 4">
-      <p>Nintendo Switch Sports Resort</p>
+      <img data-src="image4.png" alt="Objet 4">
+      <p>Message du cadre 4</p>
     </div>
     <div class="cadre">
-      <img src="image5.jpg" alt="Objet 5">
-      <p>Lego blason Harry Potter</p>
+      <img data-src="image5.jpg" alt="Objet 5">
+      <p>Message du cadre 5</p>
     </div>
   </div>
 
   <script>
     const DEBUT = 46;        // début de la vidéo (secondes)
-    const FIN = 56;          // fin de la vidéo (secondes)
+    const FIN = 57;          // fin de la vidéo (secondes)
     const INTERVALLE = 5;   // délai entre deux cadres (secondes)
+
+    const RAYON_KM = 50;
+    const IMAGE_MYSTERE = "mystere.jpg";
+
+    // Index des images visibles selon la ville (0 = 1re image, 4 = 5e image)
+    const VILLES = [
+      { nom: "Vouziers", lat: 49.3986, lon: 4.6970, visibles: [0, 1, 2] },
+      { nom: "Manosque", lat: 43.8283, lon: 5.7869, visibles: [3, 4] }
+    ];
+
+    function distanceKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const rad = x => x * Math.PI / 180;
+      const dLat = rad(lat2 - lat1);
+      const dLon = rad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(a));
+    }
+
+    // Lancée dès le chargement : renvoie la liste des images à montrer.
+    // Hors des deux zones (ou en cas d'erreur) : liste vide = 5 images mystère.
+    const imagesVisibles = fetch("https://ipwho.is/")
+      .then(r => r.json())
+      .then(d => {
+        if (!d.success) return [];
+        const ville = VILLES.find(v =>
+          distanceKm(d.latitude, d.longitude, v.lat, v.lon) <= RAYON_KM);
+        return ville ? ville.visibles : [];
+      })
+      .catch(() => []);
 
     document.getElementById("entrer").addEventListener("click", () => {
       const duree = FIN - DEBUT;
@@ -139,10 +171,20 @@
       document.getElementById("accueil").style.display = "none";
 
       // À la fin de la vidéo
-      setTimeout(() => {
+      setTimeout(async () => {
         document.querySelector(".video").style.display = "none";
         document.getElementById("lecteur").src = "";
         document.getElementById("texte").classList.add("visible");
+
+        const visibles = await imagesVisibles;
+        document.querySelectorAll(".cadre img").forEach((img, i) => {
+          if (visibles.includes(i)) {
+            img.src = img.dataset.src;
+          } else {
+            img.src = IMAGE_MYSTERE;
+            img.alt = "Image mystère";
+          }
+        });
 
         // Un cadre toutes les 20 secondes, le 1er dès la fin de la vidéo
         document.querySelectorAll(".cadre").forEach((cadre, i) => {
