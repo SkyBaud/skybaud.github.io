@@ -7,7 +7,7 @@
   <style>
     body {
       font-family: system-ui, sans-serif;
-      max-width: 800px;
+      max-width: 900px;
       margin: 0 auto;
       padding: 2rem 1rem;
       line-height: 1.6;
@@ -30,6 +30,7 @@
       border-radius: 999px;
       cursor: pointer;
     }
+    /* Vidéo */
     .video {
       position: relative;
       width: 100%;
@@ -42,18 +43,50 @@
       height: 100%;
       border: 0;
     }
+    /* Texte */
     #texte {
       margin-top: 2rem;
       opacity: 0;
       transition: opacity 1.5s ease;
     }
     #texte.visible { opacity: 1; }
+
+    /* Cadres */
+    #cadres {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.5rem;
+      margin-top: 2rem;
+    }
+    .cadre {
+      border: 2px solid #ccc;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 1s ease, transform 1s ease;
+    }
+    .cadre.visible {
+      opacity: 1;
+      transform: none;
+    }
+    .cadre img {
+      display: block;
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+    }
+    .cadre p {
+      margin: 0;
+      padding: 1rem;
+    }
   </style>
 </head>
 <body>
 
   <div id="accueil">
-    <button id="entrer">▶ Joyeux Noël</button>
+    <button id="entrer">▶ Entrer</button>
   </div>
 
   <div class="video">
@@ -67,21 +100,56 @@
   </div>
 
   <div id="texte">
-    <h1></h1>
-    <p>Mise à niveau Hogwarts Legacy Edition Nintendo Switch 2</p>
+    <h1>Votre titre ici</h1>
+    <p>Votre texte ici.</p>
+  </div>
+
+  <div id="cadres">
+    <div class="cadre">
+      <img src="objet1.jpg" alt="Objet 1">
+      <p>Message du cadre 1</p>
+    </div>
+    <div class="cadre">
+      <img src="objet2.jpg" alt="Objet 2">
+      <p>Message du cadre 2</p>
+    </div>
+    <div class="cadre">
+      <img src="objet3.jpg" alt="Objet 3">
+      <p>Message du cadre 3</p>
+    </div>
+    <div class="cadre">
+      <img src="objet4.jpg" alt="Objet 4">
+      <p>Message du cadre 4</p>
+    </div>
+    <div class="cadre">
+      <img src="objet5.jpg" alt="Objet 5">
+      <p>Message du cadre 5</p>
+    </div>
   </div>
 
   <script>
+    const DEBUT = 46;        // début de la vidéo (secondes)
+    const FIN = 56;          // fin de la vidéo (secondes)
+    const INTERVALLE = 20;   // délai entre deux cadres (secondes)
+
     document.getElementById("entrer").addEventListener("click", () => {
-      // Le clic autorise la lecture avec le son
+      const duree = FIN - DEBUT;
+
       document.getElementById("lecteur").src =
-        "https://www.youtube.com/embed/2a55eQPEaW8?start=46&end=55&autoplay=1";
+        `https://www.youtube.com/embed/2a55eQPEaW8?start=${DEBUT}&end=${FIN}&autoplay=1`;
       document.getElementById("accueil").style.display = "none";
 
-      // Le texte apparaît en fondu 2 secondes plus tard
+      // À la fin de la vidéo
       setTimeout(() => {
+        document.querySelector(".video").style.display = "none";
+        document.getElementById("lecteur").src = "";
         document.getElementById("texte").classList.add("visible");
-      }, 2000);
+
+        // Un cadre toutes les 20 secondes, le 1er dès la fin de la vidéo
+        document.querySelectorAll(".cadre").forEach((cadre, i) => {
+          setTimeout(() => cadre.classList.add("visible"), i * INTERVALLE * 1000);
+        });
+      }, duree * 1000);
     });
   </script>
 
