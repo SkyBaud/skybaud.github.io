@@ -107,23 +107,23 @@
   <div id="cadres">
     <div class="cadre">
       <img data-src="image1.jpg" alt="Objet 1">
-      <p>Abonnement de 6 mois à HBO MAX</p>
+      <p data-message="Abonnement de 6 mois à HBO MAX"></p>
     </div>
     <div class="cadre">
       <img data-src="image2.jpg" alt="Objet 2">
-      <p>Station météo</p>
+      <p data-message="Station météo"></p>
     </div>
     <div class="cadre">
       <img data-src="image3.jpg" alt="Objet 3">
-      <p>Sac vert</p>
+      <p data-message="Sac vert"></p>
     </div>
     <div class="cadre">
       <img data-src="image4.png" alt="Objet 4">
-      <p>Nintendo Switch sports resort</p>
+      <p data-message="Nintendo Switch sports resort"></p>
     </div>
     <div class="cadre">
       <img data-src="image5.jpg" alt="Objet 5">
-      <p>LEGO blason Harry Potter</p>
+      <p data-message="LEGO blason des maisons de Poudlard"></p>
     </div>
   </div>
 
@@ -134,7 +134,7 @@
 
     const RAYON_KM = 50;
     const IMAGE_MYSTERE = "mystere.png";
-
+    const MESSAGE_MYSTERE = "Artéfact à retrouver sous l'autre sapin"; 
     // Index des images visibles selon la ville (0 = 1re image, 4 = 5e image)
     const VILLES = [
       { nom: "Vouziers", lat: 49.3986, lon: 4.6970, visibles: [0, 1, 2] },
@@ -177,14 +177,19 @@
         document.getElementById("texte").classList.add("visible");
 
         const visibles = await imagesVisibles;
-        document.querySelectorAll(".cadre img").forEach((img, i) => {
-          if (visibles.includes(i)) {
-            img.src = img.dataset.src;
-          } else {
-            img.src = IMAGE_MYSTERE;
-            img.alt = "Image mystère";
-          }
-        });
+        document.querySelectorAll(".cadre").forEach((cadre, i) => {
+  const img = cadre.querySelector("img");
+  const message = cadre.querySelector("p");
+
+  if (visibles.includes(i)) {
+    img.src = img.dataset.src;
+    message.textContent = message.dataset.message;
+  } else {
+    img.src = IMAGE_MYSTERE;
+    img.alt = "Image mystère";
+    message.textContent = MESSAGE_MYSTERE;
+  }
+});
 
         // Un cadre toutes les 20 secondes, le 1er dès la fin de la vidéo
         document.querySelectorAll(".cadre").forEach((cadre, i) => {
