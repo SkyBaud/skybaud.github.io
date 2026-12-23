@@ -116,17 +116,30 @@
       margin-top: 2rem;
     }
     .cadre {
+      position: relative;
       border: 2px solid #ccc;
       border-radius: 12px;
       overflow: hidden;
       background: #fff;
       opacity: 0;
-      transform: translateY(20px);
-      transition: opacity 1s ease, transform 1s ease;
+      transition: opacity 1s ease,
+                  transform 1.2s cubic-bezier(.4, 0, .2, 1),
+                  box-shadow 1.2s ease;
     }
+    /* Étape 1 : le cadre apparaît au centre de l'écran */
+    .cadre.centre {
+      opacity: 1;
+      z-index: 5;
+      transform: translate(var(--dx), var(--dy)) scale(1.3);
+      box-shadow: 0 0 40px 10px rgba(255, 215, 0, .6);
+      transition: opacity .8s ease;   /* apparition en fondu, sans glissement */
+    }
+    /* Étape 2 : il rejoint sa place dans la grille */
     .cadre.visible {
       opacity: 1;
+      z-index: 1;
       transform: none;
+      box-shadow: none;
     }
     .cadre img {
       display: block;
@@ -238,9 +251,10 @@
   </div>
 
   <script>
-    const DEBUT = 45;        // début de la vidéo (secondes)
-    const FIN = 57;          // fin de la vidéo (secondes)
-    const INTERVALLE = 5;    // délai entre deux cadres (secondes)
+    const DEBUT = 46;          // début de la vidéo (secondes)
+    const FIN = 57;            // fin de la vidéo (secondes)
+    const INTERVALLE = 8;      // délai entre deux cadres (secondes)
+    const DELAI_CENTRE = 2;    // temps passé au centre de l'écran (secondes)
 
     const RAYON_KM = 50;
     const IMAGE_MYSTERE = "mystere.png";
@@ -304,6 +318,22 @@
       setTimeout(() => { accueil.style.display = "none"; }, 3400);
     }
 
+    // Un cadre apparaît au centre de l'écran, puis rejoint sa place
+    function afficherCadre(cadre) {
+      const r = cadre.getBoundingClientRect();
+      const dx = window.innerWidth / 2 - (r.left + r.width / 2);
+      const dy = window.innerHeight / 2 - (r.top + r.height / 2);
+      cadre.style.setProperty("--dx", dx + "px");
+      cadre.style.setProperty("--dy", dy + "px");
+
+      cadre.classList.add("centre");
+
+      setTimeout(() => {
+        cadre.classList.remove("centre");
+        cadre.classList.add("visible");
+      }, DELAI_CENTRE * 1000);
+    }
+
     document.getElementById("entrer").addEventListener("click", () => {
       const duree = FIN - DEBUT;
 
@@ -334,7 +364,7 @@
 
         // Un cadre toutes les INTERVALLE secondes, le 1er dès la fin de la vidéo
         document.querySelectorAll(".cadre").forEach((cadre, i) => {
-          setTimeout(() => cadre.classList.add("visible"), i * INTERVALLE * 1000);
+          setTimeout(() => afficherCadre(cadre), i * INTERVALLE * 1000);
         });
       }, duree * 1000);
     });
