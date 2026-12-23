@@ -82,9 +82,60 @@
       margin: 0;
       padding: 1rem;
     }
+
+    /* NOUVEAU : vif d'or et traînée */
+    #vif-dor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 90px;
+      z-index: -1;            /* derrière le contenu */
+      pointer-events: none;   /* n'empêche pas de cliquer à travers */
+      transition-property: transform;
+      transition-timing-function: cubic-bezier(.45, 0, .25, 1);
+    }
+    #vif-dor svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    #traine {
+      position: fixed;
+      inset: 0;
+      z-index: -2;            /* derrière le vif d'or */
+      pointer-events: none;
+    }
+    .aile {
+      transform-box: fill-box;
+      animation: battre .09s ease-in-out infinite alternate;
+    }
+    .aile-g { transform-origin: 100% 50%; }
+    .aile-d { transform-origin: 0% 50%; animation-direction: alternate-reverse; }
+    @keyframes battre {
+      from { transform: rotate(-30deg); }
+      to   { transform: rotate(30deg); }
+    }
   </style>
 </head>
 <body>
+
+  <!-- NOUVEAU : traînée et vif d'or -->
+  <canvas id="traine"></canvas>
+
+  <div id="vif-dor">
+    <svg viewBox="0 0 120 60" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="or" cx="35%" cy="35%" r="70%">
+          <stop offset="0" stop-color="#fff3b0"/>
+          <stop offset="0.5" stop-color="#f4c430"/>
+          <stop offset="1" stop-color="#a67c00"/>
+        </radialGradient>
+      </defs>
+      <ellipse class="aile aile-g" cx="38" cy="30" rx="30" ry="8" fill="#e8d9a0" fill-opacity=".85" stroke="#a67c00" stroke-width="1"/>
+      <ellipse class="aile aile-d" cx="82" cy="30" rx="30" ry="8" fill="#e8d9a0" fill-opacity=".85" stroke="#a67c00" stroke-width="1"/>
+      <circle cx="60" cy="30" r="11" fill="url(#or)" stroke="#a67c00" stroke-width="1"/>
+    </svg>
+  </div>
 
   <div id="accueil">
     <button id="entrer">Joyeux Noël ▶</button>
@@ -130,11 +181,11 @@
   <script>
     const DEBUT = 46;        // début de la vidéo (secondes)
     const FIN = 57;          // fin de la vidéo (secondes)
-    const INTERVALLE = 5;   // délai entre deux cadres (secondes)
+    const INTERVALLE = 5;    // délai entre deux cadres (secondes)
 
     const RAYON_KM = 50;
     const IMAGE_MYSTERE = "mystere.png";
-    const MESSAGE_MYSTERE = "Artéfact à retrouver sous l'autre sapin"; 
+    const MESSAGE_MYSTERE = "Artéfact à retrouver sous l'autre sapin";
     // Index des images visibles selon la ville (0 = 1re image, 4 = 5e image)
     const VILLES = [
       { nom: "Vouziers", lat: 49.3986, lon: 4.6970, visibles: [0, 1, 2] },
@@ -178,25 +229,94 @@
 
         const visibles = await imagesVisibles;
         document.querySelectorAll(".cadre").forEach((cadre, i) => {
-  const img = cadre.querySelector("img");
-  const message = cadre.querySelector("p");
+          const img = cadre.querySelector("img");
+          const message = cadre.querySelector("p");
 
-  if (visibles.includes(i)) {
-    img.src = img.dataset.src;
-    message.textContent = message.dataset.message;
-  } else {
-    img.src = IMAGE_MYSTERE;
-    img.alt = "Image mystère";
-    message.textContent = MESSAGE_MYSTERE;
-  }
-});
+          if (visibles.includes(i)) {
+            img.src = img.dataset.src;
+            message.textContent = message.dataset.message;
+          } else {
+            img.src = IMAGE_MYSTERE;
+            img.alt = "Image mystère";
+            message.textContent = MESSAGE_MYSTERE;
+          }
+        });
 
-        // Un cadre toutes les 20 secondes, le 1er dès la fin de la vidéo
+        // Un cadre toutes les INTERVALLE secondes, le 1er dès la fin de la vidéo
         document.querySelectorAll(".cadre").forEach((cadre, i) => {
           setTimeout(() => cadre.classList.add("visible"), i * INTERVALLE * 1000);
         });
       }, duree * 1000);
     });
+
+    // NOUVEAU : vif d'or en mouvement
+    const vif = document.getElementById("vif-dor");
+    let x = window.innerWidth / 2;
+    let y = window.innerHeight / 2;
+    vif.style.transform = `translate(${x}px, ${y}px)`;
+
+    function voler() {
+      const largeur = vif.offsetWidth;
+      const nx = Math.random() * (window.innerWidth - largeur);
+      const ny = Math.random() * (window.innerHeight - largeur);
+
+      // Durée aléatoire : tantôt un vol lent, tantôt un coup d'accélérateur
+      const duree = 0.4 + Math.random() * 1.6;
+      const inclinaison = (Math.random() - 0.5) * 40;   // degrés
+      const miroir = nx < x ? -1 : 1;                   // regarde dans le sens du vol
+
+      vif.style.transitionDuration = duree + "s";
+      vif.style.transform =
+        `translate(${nx}px, ${ny}px) rotate(${inclinaison}deg) scaleX(${miroir})`;
+
+      x = nx;
+      y = ny;
+      setTimeout(voler, duree * 1000 + Math.random() * 300);
+    }
+    setTimeout(voler, 50);
+
+    // NOUVEAU : traînée dorée
+    const canvas = document.getElementById("traine");
+    const ctx = canvas.getContext("2d");
+    function ajuster() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    ajuster();
+    window.addEventListener("resize", ajuster);
+
+    const particules = [];
+
+    function animerTraine() {
+      const r = vif.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+
+      // Quelques étincelles à la position actuelle
+      for (let i = 0; i < 2; i++) {
+        particules.push({
+          x: cx + (Math.random() - 0.5) * 10,
+          y: cy + (Math.random() - 0.5) * 10,
+          taille: 2 + Math.random() * 4,
+          vie: 1
+        });
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = particules.length - 1; i >= 0; i--) {
+        const p = particules[i];
+        p.vie -= 0.025;
+        if (p.vie <= 0) { particules.splice(i, 1); continue; }
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.taille * p.vie, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 200, 50, ${p.vie * 0.7})`;
+        ctx.shadowColor = "rgba(255, 215, 0, .9)";
+        ctx.shadowBlur = 8;
+        ctx.fill();
+      }
+      requestAnimationFrame(animerTraine);
+    }
+    animerTraine();
   </script>
 
 </body>
