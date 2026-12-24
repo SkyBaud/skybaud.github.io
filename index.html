@@ -27,6 +27,8 @@
       background: #111;
       z-index: 10;
       overflow: hidden;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
       transition: opacity 1.5s ease;
     }
     #texte h1 {
@@ -38,11 +40,11 @@
 
     /* Porte du château (cliquable) */
     #entrer {
+      --l: min(60vw, 280px, 41vh);   /* largeur de la porte */
       position: relative;
       z-index: 1;
       display: block;
       cursor: pointer;
-      perspective: 1200px;
       font-family: "MedievalSharp", serif;
       -webkit-tap-highlight-color: transparent;
       touch-action: manipulation;
@@ -53,12 +55,11 @@
     .arche {
       position: relative;
       display: block;
-      width: min(60vw, 280px);
-      aspect-ratio: 1 / 1.5;
+      width: var(--l);
+      height: calc(var(--l) * 1.5);
       border-radius: 50% 50% 0 0 / 34% 34% 0 0;
       background: #0b0b0d;
       box-shadow: 0 0 0 14px #4b4b52, 0 0 0 18px #2c2c31, 0 0 50px rgba(0, 0, 0, .9);
-      transform-style: preserve-3d;
       transition: transform 3s ease-in, box-shadow .4s ease;
     }
     #entrer:hover .arche {
@@ -73,7 +74,6 @@
       background: radial-gradient(ellipse at 50% 60%,
         #fffbe6 0%, #ffe9a0 35%, #f0b84a 70%, #8a5a10 100%);
       opacity: 0;
-      transform: translateZ(-1px);
       transition: opacity 1.8s ease .4s;
     }
 
@@ -95,15 +95,18 @@
       box-shadow: inset 0 0 25px rgba(0, 0, 0, .6);
       transition: transform 2.2s cubic-bezier(.5, 0, .2, 1) .3s;
     }
+    /* Chaque battant a sa propre perspective : pas de 3D imbriquée */
     .battant.gauche {
       left: 0;
       transform-origin: left center;
+      transform: perspective(1200px) rotateY(0deg);
       border-radius: 100% 0 0 0 / 34% 0 0 0;
       border-right: 1px solid #1a0f06;
     }
     .battant.droit {
       right: 0;
       transform-origin: right center;
+      transform: perspective(1200px) rotateY(0deg);
       border-radius: 0 100% 0 0 / 0 34% 0 0;
       border-left: 1px solid #1a0f06;
     }
@@ -137,9 +140,9 @@
     @keyframes pulse { 50% { opacity: .45; } }
 
     /* Ouverture de la porte au clic */
-    #accueil.ouverture #entrer { pointer-events: none; }
-    #accueil.ouverture .battant.gauche { transform: rotateY(-85deg); }
-    #accueil.ouverture .battant.droit  { transform: rotateY(85deg); }
+    #accueil.ouverture { cursor: default; }
+    #accueil.ouverture .battant.gauche { transform: perspective(1200px) rotateY(-85deg); }
+    #accueil.ouverture .battant.droit  { transform: perspective(1200px) rotateY(85deg); }
     #accueil.ouverture .lumiere { opacity: 1; }
     #accueil.ouverture .arche { transform: scale(1.12); }
     #accueil.ouverture .invite { opacity: 0; animation: none; }
@@ -369,7 +372,7 @@
         <span class="battant gauche"></span>
         <span class="battant droit"></span>
       </span>
-      <span class="invite">Joyeux Noël ✦</span>
+      <span class="invite">Joyeux Noël ✦ touchez la porte</span>
     </div>
   </div>
 
@@ -418,7 +421,7 @@
   </div>
 
   <script>
-    const DEBUT = 42;          // début de la vidéo (secondes)
+    const DEBUT = 46;          // début de la vidéo (secondes)
     const FIN = 57;            // fin de la vidéo (secondes)
     const INTERVALLE = 8;      // délai entre deux cadres (secondes)
     const DELAI_CENTRE = 2;    // temps passé au centre de l'écran (secondes)
@@ -578,12 +581,11 @@
       }, DELAI_CENTRE * 1000);
     }
 
-    // Clic sur la porte
-    const porte = document.getElementById("entrer");
+    // Ouverture de la porte
     let ouverte = false;
 
     function ouvrirPorte() {
-      if (ouverte) return;
+      if (ouverte) return;   // évite un double déclenchement (click + pointerup)
       ouverte = true;
 
       const duree = FIN - DEBUT;
@@ -606,10 +608,4 @@
       }, DELAI_PORTE);
 
       // 2 bis. Le son revient quand le lecteur se dévoile
-      setTimeout(activerSon, DELAI_SON);
-
-      // 3. À la fin de la vidéo
-      setTimeout(async () => {
-        // Préparation des images et messages selon la zone
-        const visibles = await imagesVisibles;
-        document.querySelectorAll("
+     
