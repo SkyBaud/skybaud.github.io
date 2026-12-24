@@ -38,6 +38,15 @@
       text-shadow: 0 0 12px rgba(212, 168, 44, .6);
     }
 
+    /* Repère de diagnostic (version + état du script) */
+    #version {
+      position: absolute;
+      bottom: 8px;
+      right: 12px;
+      color: #888;
+      font: 12px system-ui, sans-serif;
+    }
+
     /* Porte du château (cliquable) */
     #entrer {
       --l: min(60vw, 280px, 41vh);   /* largeur de la porte */
@@ -374,6 +383,7 @@
       </span>
       <span class="invite">Joyeux Noël ✦ touchez la porte</span>
     </div>
+    <small id="version">v4 · script inactif</small>
   </div>
 
   <!-- Éclairs -->
@@ -421,6 +431,9 @@
   </div>
 
   <script>
+    // Repère de diagnostic : si ce texte change, le script s'exécute bien
+    document.getElementById("version").textContent = "v4 · script actif";
+
     const DEBUT = 46;          // début de la vidéo (secondes)
     const FIN = 57;            // fin de la vidéo (secondes)
     const INTERVALLE = 8;      // délai entre deux cadres (secondes)
@@ -598,7 +611,7 @@
         `&autoplay=1&mute=1&enablejsapi=1&playsinline=1`;
 
       // 1. La porte s'ouvre
-      document.getElementById("accueil").classList.add("ouverture");
+  document.getElementById("accueil").classList.add("ouverture");
 
       // 2. Porte presque ouverte : la lumière jaillit
       setTimeout(() => {
@@ -608,4 +621,120 @@
       }, DELAI_PORTE);
 
       // 2 bis. Le son revient quand le lecteur se dévoile
-     
+      setTimeout(activerSon, DELAI_SON);
+
+      // 3. À la fin de la vidéo
+      setTimeout(async () => {
+        // Préparation des images et messages selon la zone
+        const visibles = await imagesVisibles;
+        document.querySelectorAll(".cadre").forEach((cadre, i) => {
+          const img = cadre.querySelector("img");
+          const message = cadre.querySelector("p");
+
+          if (visibles.includes(i)) {
+            img.src = img.dataset.src;
+            message.textContent = message.dataset.message;
+          } else {
+            img.src = IMAGE_MYSTERE;
+            img.alt = "Image mystère";
+            message.textContent = MESSAGE_MYSTERE;
+          }
+        });
+
+        // Éclairs : la vidéo disparaît au premier éclair
+        await eclair(() => {
+          video.style.display = "none";
+          document.getElementById("lecteur").src = "";
+        });
+
+        // Puis le texte et les cadres
+        document.getElementById("texte").classList.add("visible");
+        document.querySelectorAll(".cadre").forEach((cadre, i) => {
+          setTimeout(() => afficherCadre(cadre), i * INTERVALLE * 1000);
+        });
+      }, duree * 1000);
+    }
+
+    // Un appui n'importe où sur l'écran d'accueil ouvre la porte
+    const zoneAccueil = document.getElementById("accueil");
+    zoneAccueil.addEventListener("click", ouvrirPorte);
+    zoneAccueil.addEventListener("pointerup", ouvrirPorte);
+    document.getElementById("entrer").addEventListener("keydown", e => {   // clavier
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        ouvrirPorte();
+      }
+    });
+
+    // Vif d'or en mouvement
+    const vif = document.getElementById("vif-dor");
+    let x = window.innerWidth / 2;
+    let y = window.innerHeight / 2;
+    vif.style.transform = `translate(${x}px, ${y}px)`;
+
+    function voler() {
+      const largeur = vif.offsetWidth;
+      const nx = Math.random() * (window.innerWidth - largeur);
+      const ny = Math.random() * (window.innerHeight - largeur);
+
+      // Durée aléatoire : tantôt un vol lent, tantôt un coup d'accélérateur
+      const duree = 0.4 + Math.random() * 1.6;
+      const inclinaison = (Math.random() - 0.5) * 40;   // degrés
+      const miroir = nx < x ? -1 : 1;                   // regarde dans le sens du vol
+
+      vif.style.transitionDuration = duree + "s";
+      vif.style.transform =
+        `translate(${nx}px, ${ny}px) rotate(${inclinaison}deg) scaleX(${miroir})`;
+
+      x = nx;
+      y = ny;
+      setTimeout(voler, duree * 1000 + Math.random() * 300);
+    }
+    setTimeout(voler, 50);
+
+    // Traînée dorée
+    const canvas = document.getElementById("traine");
+    const ctx = canvas.getContext("2d");
+    function ajuster() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    ajuster();
+    window.addEventListener("resize", ajuster);
+
+    const particules = [];
+
+    function animerTraine() {
+      const r = vif.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+
+      // Quelques étincelles à la position actuelle
+      for (let i = 0; i < 2; i++) {
+        particules.push({
+          x: cx + (Math.random() - 0.5) * 10,
+          y: cy + (Math.random() - 0.5) * 10,
+          taille: 2 + Math.random() * 4,
+          vie: 1
+        });
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = particules.length - 1; i >= 0; i--) {
+        const p = particules[i];
+        p.vie -= 0.025;
+        if (p.vie <= 0) { particules.splice(i, 1); continue; }
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.taille * p.vie, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 200, 50, ${p.vie * 0.7})`;
+        ctx.shadowColor = "rgba(255, 215, 0, .9)";
+        ctx.shadowBlur = 8;
+        ctx.fill();
+      }
+      requestAnimationFrame(animerTraine);
+    }
+    animerTraine();
+  </script>
+
+</body>
+</html>
