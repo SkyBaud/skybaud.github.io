@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=MedievalSharp&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=MedievalSharp&display=swap" rel="stylesheet">
   <title>Noël 2026</title>
   <style>
     body {
@@ -38,12 +38,13 @@
       border-radius: 999px;
       cursor: pointer;
     }
-#texte h1 {
-  font-family: "MedievalSharp", serif;
-  font-size: 3rem;
-  color: #d4a82c;
-  text-shadow: 0 0 12px rgba(212, 168, 44, .6);
-}
+    #texte h1 {
+      font-family: "MedievalSharp", serif;
+      font-size: 3rem;
+      color: #d4a82c;
+      text-shadow: 0 0 12px rgba(212, 168, 44, .6);
+    }
+
     /* Lumos : halo lumineux qui grandit depuis le bouton */
     #lumos-halo {
       position: absolute;
@@ -94,18 +95,64 @@
       100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.2); }
     }
 
-    /* Vidéo */
+    /* Vidéo centrée au milieu de la fenêtre */
     .video {
-      position: relative;
-      width: 100%;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(92vw, 900px);
       aspect-ratio: 16 / 9;
+      z-index: 5;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 0 60px rgba(0, 0, 0, .45);
+      opacity: 0;
+      transition: opacity 1.5s ease;
     }
+    .video.visible { opacity: 1; }
     .video iframe {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       border: 0;
+    }
+
+    /* Éclair */
+    #eclair {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      opacity: 0;
+      background: rgba(225, 238, 255, .8);
+    }
+    #eclair.fort { background: rgba(255, 255, 255, .95); }
+    #eclair svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 0 4px #fff)
+              drop-shadow(0 0 14px #ffd54a)
+              drop-shadow(0 0 30px #ffb300);
+    }
+    #eclair polyline {
+      fill: none;
+      stroke: #fff;
+      stroke-width: 3;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+    #eclair .branche { stroke-width: 1.5; }
+    #eclair.flash { animation: flash .7s ease-out; }
+    @keyframes flash {
+      0%   { opacity: 0; }
+      8%   { opacity: 1; }
+      22%  { opacity: .25; }
+      35%  { opacity: .9; }
+      100% { opacity: 0; }
     }
 
     /* Texte */
@@ -221,6 +268,9 @@
     <button id="entrer">Joyeux Noël ▶</button>
   </div>
 
+  <!-- Éclairs -->
+  <div id="eclair"><svg xmlns="http://www.w3.org/2000/svg"></svg></div>
+
   <div class="video">
     <iframe
       id="lecteur"
@@ -256,7 +306,7 @@
       <img data-src="image5.jpg" alt="Objet 5">
       <p data-message="LEGO blason des maisons de Poudlard"></p>
     </div>
-<div class="cadre">
+    <div class="cadre">
       <img data-src="image6.jpg" alt="Objet 6">
       <p data-message="Mise à niveau Nintendo Switch 2 de Hogwarts Legacy"></p>
     </div>
@@ -271,7 +321,7 @@
     const RAYON_KM = 50;
     const IMAGE_MYSTERE = "mystere.png";
     const MESSAGE_MYSTERE = "Artéfact à retrouver sous l'autre sapin";
-    // Index des images visibles selon la ville (0 = 1re image, 4 = 5e image)
+    // Index des images visibles selon la ville (0 = 1re image, 5 = 6e image)
     const VILLES = [
       { nom: "Vouziers", lat: 49.3986, lon: 4.6970, visibles: [0, 1, 2] },
       { nom: "Manosque", lat: 43.8283, lon: 5.7869, visibles: [3, 4, 5] }
@@ -288,7 +338,7 @@
     }
 
     // Lancée dès le chargement : renvoie la liste des images à montrer.
-    // Hors des deux zones (ou en cas d'erreur) : liste vide = 5 images mystère.
+    // Hors des deux zones (ou en cas d'erreur) : liste vide = toutes les images mystère.
     const imagesVisibles = fetch("https://ipwho.is/")
       .then(r => r.json())
       .then(d => {
@@ -330,6 +380,59 @@
       setTimeout(() => { accueil.style.display = "none"; }, 3400);
     }
 
+    // Éclair : génère un tracé en zigzag
+    function traitEclair(x0, y0, x1, y1, ecart) {
+      const n = 12;
+      const pts = [[x0, y0]];
+      for (let i = 1; i < n; i++) {
+        const t = i / n;
+        pts.push([
+          x0 + (x1 - x0) * t + (Math.random() - 0.5) * ecart,
+          y0 + (y1 - y0) * t
+        ]);
+      }
+      pts.push([x1, y1]);
+      return pts;
+    }
+    const enTexte = pts => pts.map(p => p.join(",")).join(" ");
+
+    // 3 éclairs successifs ; la promesse se résout au dernier
+    function eclair(auPremierEclair) {
+      return new Promise(resolve => {
+        const zone = document.getElementById("eclair");
+        const svg = zone.querySelector("svg");
+        const L = window.innerWidth, H = window.innerHeight;
+        svg.setAttribute("viewBox", `0 0 ${L} ${H}`);
+
+        const NB = 3, PAUSE = 450;   // nombre d'éclairs, délai entre deux (ms)
+        for (let k = 0; k < NB; k++) {
+          setTimeout(() => {
+            const x0 = L * (0.2 + Math.random() * 0.6);
+            const x1 = x0 + (Math.random() - 0.5) * L * 0.3;
+            const y1 = H * (0.55 + Math.random() * 0.4);
+            const principal = traitEclair(x0, -10, x1, y1, 90);
+
+            let html = `<polyline points="${enTexte(principal)}" />`;
+            for (let b = 0; b < 2; b++) {   // deux branches secondaires
+              const [bx, by] = principal[3 + Math.floor(Math.random() * 6)];
+              const branche = traitEclair(
+                bx, by, bx + (Math.random() - 0.5) * L * 0.3, by + H * 0.25, 50);
+              html += `<polyline class="branche" points="${enTexte(branche)}" />`;
+            }
+            svg.innerHTML = html;
+
+            zone.classList.toggle("fort", k === NB - 1);   // dernier éclair : plus blanc
+            zone.classList.remove("flash");
+            void zone.offsetWidth;                          // relance l'animation
+            zone.classList.add("flash");
+
+            if (k === 0 && auPremierEclair) setTimeout(auPremierEclair, 150);
+            if (k === NB - 1) setTimeout(resolve, 450);
+          }, k * PAUSE);
+        }
+      });
+    }
+
     // Un cadre apparaît au centre de l'écran, puis rejoint sa place
     function afficherCadre(cadre) {
       const r = cadre.getBoundingClientRect();
@@ -348,17 +451,18 @@
 
     document.getElementById("entrer").addEventListener("click", () => {
       const duree = FIN - DEBUT;
+      const video = document.querySelector(".video");
 
       document.getElementById("lecteur").src =
         `https://www.youtube.com/embed/2a55eQPEaW8?start=${DEBUT}&end=${FIN}&autoplay=1`;
       lumos();
 
+      // La vidéo apparaît en fondu au centre, pendant que l'écran d'accueil s'efface
+      setTimeout(() => video.classList.add("visible"), 1500);
+
       // À la fin de la vidéo
       setTimeout(async () => {
-        document.querySelector(".video").style.display = "none";
-        document.getElementById("lecteur").src = "";
-        document.getElementById("texte").classList.add("visible");
-
+        // Préparation des images et messages selon la zone
         const visibles = await imagesVisibles;
         document.querySelectorAll(".cadre").forEach((cadre, i) => {
           const img = cadre.querySelector("img");
@@ -374,7 +478,14 @@
           }
         });
 
-        // Un cadre toutes les INTERVALLE secondes, le 1er dès la fin de la vidéo
+        // Éclairs : la vidéo disparaît au premier éclair
+        await eclair(() => {
+          video.style.display = "none";
+          document.getElementById("lecteur").src = "";
+        });
+
+        // Puis le texte et les cadres
+        document.getElementById("texte").classList.add("visible");
         document.querySelectorAll(".cadre").forEach((cadre, i) => {
           setTimeout(() => afficherCadre(cadre), i * INTERVALLE * 1000);
         });
