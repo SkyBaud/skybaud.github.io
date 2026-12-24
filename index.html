@@ -38,15 +38,6 @@
       text-shadow: 0 0 12px rgba(212, 168, 44, .6);
     }
 
-    /* Repère de diagnostic (version + état du script) */
-    #version {
-      position: absolute;
-      bottom: 8px;
-      right: 12px;
-      color: #888;
-      font: 12px system-ui, sans-serif;
-    }
-
     /* Porte du château (cliquable) */
     #entrer {
       --l: min(60vw, 280px, 41vh);   /* largeur de la porte */
@@ -273,10 +264,10 @@
     }
     #texte.visible { opacity: 1; }
 
-    /* Cadres */
+    /* Cadres : 2 par ligne */
     #cadres {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 1.5rem;
       margin-top: 2rem;
     }
@@ -316,6 +307,14 @@
     .cadre p {
       margin: 0;
       padding: 1rem;
+    }
+
+    /* Petits écrans (téléphones) : cadres un peu plus compacts */
+    @media (max-width: 520px) {
+      #texte h1 { font-size: 2.2rem; }
+      #cadres { gap: 1rem; }
+      .cadre img { height: 130px; }
+      .cadre p { padding: .6rem; font-size: .9rem; }
     }
 
     /* Vif d'or et traînée */
@@ -383,7 +382,6 @@
       </span>
       <span class="invite">Joyeux Noël ✦ touchez la porte</span>
     </div>
-    <small id="version">v4 · script inactif</small>
   </div>
 
   <!-- Éclairs -->
@@ -431,9 +429,6 @@
   </div>
 
   <script>
-    // Repère de diagnostic : si ce texte change, le script s'exécute bien
-    document.getElementById("version").textContent = "v4 · script actif";
-
     const DEBUT = 46;          // début de la vidéo (secondes)
     const FIN = 57;            // fin de la vidéo (secondes)
     const INTERVALLE = 8;      // délai entre deux cadres (secondes)
@@ -611,7 +606,7 @@
         `&autoplay=1&mute=1&enablejsapi=1&playsinline=1`;
 
       // 1. La porte s'ouvre
-  document.getElementById("accueil").classList.add("ouverture");
+      document.getElementById("accueil").classList.add("ouverture");
 
       // 2. Porte presque ouverte : la lumière jaillit
       setTimeout(() => {
