@@ -380,7 +380,7 @@
         <span class="battant gauche"></span>
         <span class="battant droit"></span>
       </span>
-      <span class="invite">Joyeux Noël ✦ touchez la porte</span>
+      <span class="invite">Joyeux Noël ✦</span>
     </div>
   </div>
 
@@ -429,7 +429,7 @@
   </div>
 
   <script>
-    const DEBUT = 46;          // début de la vidéo (secondes)
+    const DEBUT = 43;          // début de la vidéo (secondes)
     const FIN = 57;            // fin de la vidéo (secondes)
     const INTERVALLE = 8;      // délai entre deux cadres (secondes)
     const DELAI_CENTRE = 2;    // temps passé au centre de l'écran (secondes)
@@ -438,7 +438,7 @@
 
     const RAYON_KM = 50;
     const IMAGE_MYSTERE = "mystere.png";
-    const MESSAGE_MYSTERE = "Artéfact à retrouver sous l'autre sapin";
+    const MESSAGE_MYSTERE = "Artéfact mystère à retrouver sous l'autre sapin";
     // Index des images visibles selon la ville (0 = 1re image, 5 = 6e image)
     const VILLES = [
       { nom: "Vouziers", lat: 49.3986, lon: 4.6970, visibles: [0, 1, 2] },
@@ -544,7 +544,7 @@
         const L = window.innerWidth, H = window.innerHeight;
         svg.setAttribute("viewBox", `0 0 ${L} ${H}`);
 
-        const NB = 3, PAUSE = 450;   // nombre d'éclairs, délai entre deux (ms)
+        const NB = 10, PAUSE = 450;   // nombre d'éclairs, délai entre deux (ms)
         for (let k = 0; k < NB; k++) {
           setTimeout(() => {
             const x0 = L * (0.2 + Math.random() * 0.6);
