@@ -29,15 +29,6 @@
       overflow: hidden;
       transition: opacity 1.5s ease;
     }
-    #accueil button {
-      position: relative;
-      z-index: 1;
-      font-size: 1.5rem;
-      padding: 1rem 2.5rem;
-      border: 0;
-      border-radius: 999px;
-      cursor: pointer;
-    }
     #texte h1 {
       font-family: "MedievalSharp", serif;
       font-size: 3rem;
@@ -45,7 +36,112 @@
       text-shadow: 0 0 12px rgba(212, 168, 44, .6);
     }
 
-    /* Lumos : halo lumineux qui grandit depuis le bouton */
+    /* Porte du château (le bouton est la porte) */
+    #accueil button {
+      position: relative;
+      z-index: 1;
+      padding: 0;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      perspective: 1200px;
+      font-family: "MedievalSharp", serif;
+    }
+    .arche {
+      position: relative;
+      display: block;
+      width: min(60vw, 280px);
+      aspect-ratio: 1 / 1.5;
+      border-radius: 50% 50% 0 0 / 34% 34% 0 0;
+      background: #0b0b0d;
+      box-shadow: 0 0 0 14px #4b4b52, 0 0 0 18px #2c2c31, 0 0 50px rgba(0, 0, 0, .9);
+      transform-style: preserve-3d;
+      transition: transform 3s ease-in, box-shadow .4s ease;
+    }
+    #accueil button:hover .arche {
+      box-shadow: 0 0 0 14px #5a5a62, 0 0 0 18px #2c2c31, 0 0 50px rgba(255, 215, 120, .35);
+    }
+
+    /* Lumière derrière la porte */
+    .lumiere {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(ellipse at 50% 60%,
+        #fffbe6 0%, #ffe9a0 35%, #f0b84a 70%, #8a5a10 100%);
+      opacity: 0;
+      transform: translateZ(-1px);
+      transition: opacity 1.8s ease .4s;
+    }
+
+    /* Battants en bois cloutés de fer */
+    .battant {
+      position: absolute;
+      top: 0;
+      width: 50%;
+      height: 100%;
+      background:
+        radial-gradient(circle, #b4b4bc 0 2.5px, transparent 3.5px) 0 16% / 26px 6% repeat-x,
+        radial-gradient(circle, #b4b4bc 0 2.5px, transparent 3.5px) 0 48% / 26px 6% repeat-x,
+        radial-gradient(circle, #b4b4bc 0 2.5px, transparent 3.5px) 0 80% / 26px 6% repeat-x,
+        linear-gradient(#2a2a30, #2a2a30) 0 16% / 100% 6% no-repeat,
+        linear-gradient(#2a2a30, #2a2a30) 0 48% / 100% 6% no-repeat,
+        linear-gradient(#2a2a30, #2a2a30) 0 80% / 100% 6% no-repeat,
+        repeating-linear-gradient(90deg, rgba(0, 0, 0, .35) 0 2px, transparent 2px 34px),
+        linear-gradient(90deg, #4a2e17, #5d3b20 50%, #452a14);
+      box-shadow: inset 0 0 25px rgba(0, 0, 0, .6);
+      transition: transform 2.2s cubic-bezier(.5, 0, .2, 1) .3s;
+    }
+    .battant.gauche {
+      left: 0;
+      transform-origin: left center;
+      border-radius: 100% 0 0 0 / 34% 0 0 0;
+      border-right: 1px solid #1a0f06;
+    }
+    .battant.droit {
+      right: 0;
+      transform-origin: right center;
+      border-radius: 0 100% 0 0 / 0 34% 0 0;
+      border-left: 1px solid #1a0f06;
+    }
+    /* Anneaux de la porte */
+    .battant::after {
+      content: "";
+      position: absolute;
+      top: 54%;
+      width: 22px;
+      height: 22px;
+      border: 4px solid #9b9ba4;
+      border-radius: 50%;
+      box-shadow: 0 0 6px rgba(0, 0, 0, .7);
+    }
+    .battant.gauche::after { right: 10px; }
+    .battant.droit::after  { left: 10px; }
+
+    /* Invitation sous la porte */
+    .invite {
+      position: absolute;
+      top: calc(100% + 36px);
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      color: #d4a82c;
+      font-size: 1.2rem;
+      text-shadow: 0 0 10px rgba(212, 168, 44, .6);
+      animation: pulse 2.2s ease-in-out infinite;
+      transition: opacity .6s ease;
+    }
+    @keyframes pulse { 50% { opacity: .45; } }
+
+    /* Ouverture de la porte au clic */
+    #accueil.ouverture button { pointer-events: none; }
+    #accueil.ouverture .battant.gauche { transform: rotateY(-85deg); }
+    #accueil.ouverture .battant.droit  { transform: rotateY(85deg); }
+    #accueil.ouverture .lumiere { opacity: 1; }
+    #accueil.ouverture .arche { transform: scale(1.12); }
+    #accueil.ouverture .invite { opacity: 0; animation: none; }
+
+    /* Lumos : halo lumineux qui grandit depuis la porte */
     #lumos-halo {
       position: absolute;
       left: 50%;
@@ -67,15 +163,14 @@
       100% { transform: translate(-50%, -50%) scale(300); opacity: 1; }
     }
 
-    /* Le bouton s'illumine puis disparaît */
+    /* La porte s'éblouit puis disparaît dans la lumière */
     #accueil.lumos button {
-      pointer-events: none;
-      animation: bouton-lumos 1.4s ease forwards;
+      animation: porte-lumos 1.4s ease forwards;
     }
-    @keyframes bouton-lumos {
-      0%   { box-shadow: 0 0 0 0 rgba(255, 235, 160, 0); }
-      40%  { box-shadow: 0 0 40px 15px rgba(255, 235, 160, .9); }
-      100% { box-shadow: 0 0 80px 40px #fff; opacity: 0; }
+    @keyframes porte-lumos {
+      0%   { filter: brightness(1);   opacity: 1; }
+      60%  { filter: brightness(2.2); opacity: 1; }
+      100% { filter: brightness(3);   opacity: 0; }
     }
 
     /* Étincelles */
@@ -135,8 +230,8 @@
       width: 100%;
       height: 100%;
       filter: drop-shadow(0 0 4px #fff)
-              drop-shadow(0 0 14px #ffd54a)
-              drop-shadow(0 0 30px #ffb300);
+              drop-shadow(0 0 14px #7ab8ff)
+              drop-shadow(0 0 30px #4a8bff);
     }
     #eclair polyline {
       fill: none;
@@ -262,10 +357,17 @@
     </svg>
   </div>
 
-  <!-- Écran d'accueil avec halo Lumos -->
+  <!-- Écran d'accueil : la porte du château -->
   <div id="accueil">
     <div id="lumos-halo"></div>
-    <button id="entrer">Joyeux Noël ▶</button>
+    <button id="entrer" aria-label="Ouvrir la porte du château">
+      <span class="arche">
+        <span class="lumiere"></span>
+        <span class="battant gauche"></span>
+        <span class="battant droit"></span>
+      </span>
+      <span class="invite">Joyeux Noël ✦ touchez la porte</span>
+    </button>
   </div>
 
   <!-- Éclairs -->
@@ -317,6 +419,7 @@
     const FIN = 57;            // fin de la vidéo (secondes)
     const INTERVALLE = 8;      // délai entre deux cadres (secondes)
     const DELAI_CENTRE = 2;    // temps passé au centre de l'écran (secondes)
+    const DELAI_PORTE = 1600;  // temps entre le clic et l'effet de lumière (ms)
 
     const RAYON_KM = 50;
     const IMAGE_MYSTERE = "mystere.png";
@@ -354,7 +457,7 @@
       const accueil = document.getElementById("accueil");
       const r = document.getElementById("entrer").getBoundingClientRect();
 
-      // Étincelles qui jaillissent du bouton
+      // Étincelles qui jaillissent de la porte
       for (let i = 0; i < 30; i++) {
         const s = document.createElement("span");
         const angle = Math.random() * 2 * Math.PI;
@@ -449,47 +552,54 @@
       }, DELAI_CENTRE * 1000);
     }
 
+    // Clic sur la porte
     document.getElementById("entrer").addEventListener("click", () => {
       const duree = FIN - DEBUT;
       const video = document.querySelector(".video");
 
-      document.getElementById("lecteur").src =
-        `https://www.youtube.com/embed/2a55eQPEaW8?start=${DEBUT}&end=${FIN}&autoplay=1`;
-      lumos();
+      // 1. La porte s'ouvre
+      document.getElementById("accueil").classList.add("ouverture");
 
-      // La vidéo apparaît en fondu au centre, pendant que l'écran d'accueil s'efface
-      setTimeout(() => video.classList.add("visible"), 1500);
+      // 2. Porte presque ouverte : la lumière jaillit et la vidéo démarre
+      setTimeout(() => {
+        document.getElementById("lecteur").src =
+          `https://www.youtube.com/embed/2a55eQPEaW8?start=${DEBUT}&end=${FIN}&autoplay=1`;
+        lumos();
 
-      // À la fin de la vidéo
-      setTimeout(async () => {
-        // Préparation des images et messages selon la zone
-        const visibles = await imagesVisibles;
-        document.querySelectorAll(".cadre").forEach((cadre, i) => {
-          const img = cadre.querySelector("img");
-          const message = cadre.querySelector("p");
+        // La vidéo apparaît en fondu au centre, pendant que l'écran d'accueil s'efface
+        setTimeout(() => video.classList.add("visible"), 1500);
 
-          if (visibles.includes(i)) {
-            img.src = img.dataset.src;
-            message.textContent = message.dataset.message;
-          } else {
-            img.src = IMAGE_MYSTERE;
-            img.alt = "Image mystère";
-            message.textContent = MESSAGE_MYSTERE;
-          }
-        });
+        // 3. À la fin de la vidéo
+        setTimeout(async () => {
+          // Préparation des images et messages selon la zone
+          const visibles = await imagesVisibles;
+          document.querySelectorAll(".cadre").forEach((cadre, i) => {
+            const img = cadre.querySelector("img");
+            const message = cadre.querySelector("p");
 
-        // Éclairs : la vidéo disparaît au premier éclair
-        await eclair(() => {
-          video.style.display = "none";
-          document.getElementById("lecteur").src = "";
-        });
+            if (visibles.includes(i)) {
+              img.src = img.dataset.src;
+              message.textContent = message.dataset.message;
+            } else {
+              img.src = IMAGE_MYSTERE;
+              img.alt = "Image mystère";
+              message.textContent = MESSAGE_MYSTERE;
+            }
+          });
 
-        // Puis le texte et les cadres
-        document.getElementById("texte").classList.add("visible");
-        document.querySelectorAll(".cadre").forEach((cadre, i) => {
-          setTimeout(() => afficherCadre(cadre), i * INTERVALLE * 1000);
-        });
-      }, duree * 1000);
+          // Éclairs : la vidéo disparaît au premier éclair
+          await eclair(() => {
+            video.style.display = "none";
+            document.getElementById("lecteur").src = "";
+          });
+
+          // Puis le texte et les cadres
+          document.getElementById("texte").classList.add("visible");
+          document.querySelectorAll(".cadre").forEach((cadre, i) => {
+            setTimeout(() => afficherCadre(cadre), i * INTERVALLE * 1000);
+          });
+        }, duree * 1000);
+      }, DELAI_PORTE);
     });
 
     // Vif d'or en mouvement
@@ -500,67 +610,4 @@
 
     function voler() {
       const largeur = vif.offsetWidth;
-      const nx = Math.random() * (window.innerWidth - largeur);
-      const ny = Math.random() * (window.innerHeight - largeur);
-
-      // Durée aléatoire : tantôt un vol lent, tantôt un coup d'accélérateur
-      const duree = 0.4 + Math.random() * 1.6;
-      const inclinaison = (Math.random() - 0.5) * 40;   // degrés
-      const miroir = nx < x ? -1 : 1;                   // regarde dans le sens du vol
-
-      vif.style.transitionDuration = duree + "s";
-      vif.style.transform =
-        `translate(${nx}px, ${ny}px) rotate(${inclinaison}deg) scaleX(${miroir})`;
-
-      x = nx;
-      y = ny;
-      setTimeout(voler, duree * 1000 + Math.random() * 300);
-    }
-    setTimeout(voler, 50);
-
-    // Traînée dorée
-    const canvas = document.getElementById("traine");
-    const ctx = canvas.getContext("2d");
-    function ajuster() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    }
-    ajuster();
-    window.addEventListener("resize", ajuster);
-
-    const particules = [];
-
-    function animerTraine() {
-      const r = vif.getBoundingClientRect();
-      const cx = r.left + r.width / 2;
-      const cy = r.top + r.height / 2;
-
-      // Quelques étincelles à la position actuelle
-      for (let i = 0; i < 2; i++) {
-        particules.push({
-          x: cx + (Math.random() - 0.5) * 10,
-          y: cy + (Math.random() - 0.5) * 10,
-          taille: 2 + Math.random() * 4,
-          vie: 1
-        });
-      }
-
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      for (let i = particules.length - 1; i >= 0; i--) {
-        const p = particules[i];
-        p.vie -= 0.025;
-        if (p.vie <= 0) { particules.splice(i, 1); continue; }
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.taille * p.vie, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 200, 50, ${p.vie * 0.7})`;
-        ctx.shadowColor = "rgba(255, 215, 0, .9)";
-        ctx.shadowBlur = 8;
-        ctx.fill();
-      }
-      requestAnimationFrame(animerTraine);
-    }
-    animerTraine();
-  </script>
-
-</body>
-</html>
+      const nx = Math.random() * (window.innerWidth - largeur
