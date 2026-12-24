@@ -36,16 +36,19 @@
       text-shadow: 0 0 12px rgba(212, 168, 44, .6);
     }
 
-    /* Porte du château (le bouton est la porte) */
-    #accueil button {
+    /* Porte du château (cliquable) */
+    #entrer {
       position: relative;
       z-index: 1;
-      padding: 0;
-      border: 0;
-      background: none;
+      display: block;
       cursor: pointer;
       perspective: 1200px;
       font-family: "MedievalSharp", serif;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      outline: none;
     }
     .arche {
       position: relative;
@@ -58,7 +61,7 @@
       transform-style: preserve-3d;
       transition: transform 3s ease-in, box-shadow .4s ease;
     }
-    #accueil button:hover .arche {
+    #entrer:hover .arche {
       box-shadow: 0 0 0 14px #5a5a62, 0 0 0 18px #2c2c31, 0 0 50px rgba(255, 215, 120, .35);
     }
 
@@ -134,7 +137,7 @@
     @keyframes pulse { 50% { opacity: .45; } }
 
     /* Ouverture de la porte au clic */
-    #accueil.ouverture button { pointer-events: none; }
+    #accueil.ouverture #entrer { pointer-events: none; }
     #accueil.ouverture .battant.gauche { transform: rotateY(-85deg); }
     #accueil.ouverture .battant.droit  { transform: rotateY(85deg); }
     #accueil.ouverture .lumiere { opacity: 1; }
@@ -164,7 +167,7 @@
     }
 
     /* La porte s'éblouit puis disparaît dans la lumière */
-    #accueil.lumos button {
+    #accueil.lumos #entrer {
       animation: porte-lumos 1.4s ease forwards;
     }
     @keyframes porte-lumos {
@@ -360,14 +363,14 @@
   <!-- Écran d'accueil : la porte du château -->
   <div id="accueil">
     <div id="lumos-halo"></div>
-    <button id="entrer" aria-label="Ouvrir la porte du château">
+    <div id="entrer" role="button" tabindex="0" aria-label="Ouvrir la porte du château">
       <span class="arche">
         <span class="lumiere"></span>
         <span class="battant gauche"></span>
         <span class="battant droit"></span>
       </span>
-      <span class="invite">Joyeux Noël ✦ touchez la porte</span>
-    </button>
+      <span class="invite">Joyeux Noël ✦</span>
+    </div>
   </div>
 
   <!-- Éclairs -->
@@ -415,11 +418,12 @@
   </div>
 
   <script>
-    const DEBUT = 46;          // début de la vidéo (secondes)
+    const DEBUT = 42;          // début de la vidéo (secondes)
     const FIN = 57;            // fin de la vidéo (secondes)
     const INTERVALLE = 8;      // délai entre deux cadres (secondes)
     const DELAI_CENTRE = 2;    // temps passé au centre de l'écran (secondes)
     const DELAI_PORTE = 1600;  // temps entre le clic et l'effet de lumière (ms)
+    const DELAI_SON = 3400;    // temps entre le clic et le retour du son (ms)
 
     const RAYON_KM = 50;
     const IMAGE_MYSTERE = "mystere.png";
@@ -451,6 +455,28 @@
         return ville ? ville.visibles : [];
       })
       .catch(() => []);
+
+    // Envoie une commande au lecteur YouTube (nécessite enablejsapi=1)
+    function commandeYT(func, args = []) {
+      const lecteur = document.getElementById("lecteur");
+      if (lecteur.contentWindow) {
+        lecteur.contentWindow.postMessage(
+          JSON.stringify({ event: "command", func, args }),
+          "https://www.youtube.com");
+      }
+    }
+
+    // Rétablit le son progressivement (0 → 100 en 1,5 s)
+    function activerSon() {
+      commandeYT("setVolume", [0]);
+      let volume = 0;
+      const palier = setInterval(() => {
+        commandeYT("unMute");
+        volume = Math.min(100, volume + 10);
+        commandeYT("setVolume", [volume]);
+        if (volume >= 100) clearInterval(palier);
+      }, 150);
+    }
 
     // Effet Lumos
     function lumos() {
@@ -553,61 +579,37 @@
     }
 
     // Clic sur la porte
-    document.getElementById("entrer").addEventListener("click", () => {
+    const porte = document.getElementById("entrer");
+    let ouverte = false;
+
+    function ouvrirPorte() {
+      if (ouverte) return;
+      ouverte = true;
+
       const duree = FIN - DEBUT;
       const video = document.querySelector(".video");
+
+      // La vidéo démarre tout de suite, EN SOURDINE (mute=1), pendant le geste
+      // du visiteur : c'est la condition pour que la lecture automatique soit acceptée
+      document.getElementById("lecteur").src =
+        `https://www.youtube.com/embed/2a55eQPEaW8?start=${DEBUT}&end=${FIN}` +
+        `&autoplay=1&mute=1&enablejsapi=1&playsinline=1`;
 
       // 1. La porte s'ouvre
       document.getElementById("accueil").classList.add("ouverture");
 
-      // 2. Porte presque ouverte : la lumière jaillit et la vidéo démarre
+      // 2. Porte presque ouverte : la lumière jaillit
       setTimeout(() => {
-        document.getElementById("lecteur").src =
-          `https://www.youtube.com/embed/2a55eQPEaW8?start=${DEBUT}&end=${FIN}&autoplay=1`;
         lumos();
-
         // La vidéo apparaît en fondu au centre, pendant que l'écran d'accueil s'efface
         setTimeout(() => video.classList.add("visible"), 1500);
-
-        // 3. À la fin de la vidéo
-        setTimeout(async () => {
-          // Préparation des images et messages selon la zone
-          const visibles = await imagesVisibles;
-          document.querySelectorAll(".cadre").forEach((cadre, i) => {
-            const img = cadre.querySelector("img");
-            const message = cadre.querySelector("p");
-
-            if (visibles.includes(i)) {
-              img.src = img.dataset.src;
-              message.textContent = message.dataset.message;
-            } else {
-              img.src = IMAGE_MYSTERE;
-              img.alt = "Image mystère";
-              message.textContent = MESSAGE_MYSTERE;
-            }
-          });
-
-          // Éclairs : la vidéo disparaît au premier éclair
-          await eclair(() => {
-            video.style.display = "none";
-            document.getElementById("lecteur").src = "";
-          });
-
-          // Puis le texte et les cadres
-          document.getElementById("texte").classList.add("visible");
-          document.querySelectorAll(".cadre").forEach((cadre, i) => {
-            setTimeout(() => afficherCadre(cadre), i * INTERVALLE * 1000);
-          });
-        }, duree * 1000);
       }, DELAI_PORTE);
-    });
 
-    // Vif d'or en mouvement
-    const vif = document.getElementById("vif-dor");
-    let x = window.innerWidth / 2;
-    let y = window.innerHeight / 2;
-    vif.style.transform = `translate(${x}px, ${y}px)`;
+      // 2 bis. Le son revient quand le lecteur se dévoile
+      setTimeout(activerSon, DELAI_SON);
 
-    function voler() {
-      const largeur = vif.offsetWidth;
-      const nx = Math.random() * (window.innerWidth - largeur
+      // 3. À la fin de la vidéo
+      setTimeout(async () => {
+        // Préparation des images et messages selon la zone
+        const visibles = await imagesVisibles;
+        document.querySelectorAll("
