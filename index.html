@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ma page</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=MedievalSharp&display=swap" rel="stylesheet">
+  <title>Noël 2026</title>
   <style>
     body {
       font-family: system-ui, sans-serif;
@@ -35,7 +38,12 @@
       border-radius: 999px;
       cursor: pointer;
     }
-
+#texte h1 {
+  font-family: "MedievalSharp", serif;
+  font-size: 3rem;
+  color: #d4a82c;
+  text-shadow: 0 0 12px rgba(212, 168, 44, .6);
+}
     /* Lumos : halo lumineux qui grandit depuis le bouton */
     #lumos-halo {
       position: absolute;
@@ -248,6 +256,10 @@
       <img data-src="image5.jpg" alt="Objet 5">
       <p data-message="LEGO blason des maisons de Poudlard"></p>
     </div>
+<div class="cadre">
+      <img data-src="image6.jpg" alt="Objet 6">
+      <p data-message="Mise à niveau Nintendo Switch 2 de Hogwarts Legacy"></p>
+    </div>
   </div>
 
   <script>
@@ -262,7 +274,7 @@
     // Index des images visibles selon la ville (0 = 1re image, 4 = 5e image)
     const VILLES = [
       { nom: "Vouziers", lat: 49.3986, lon: 4.6970, visibles: [0, 1, 2] },
-      { nom: "Manosque", lat: 43.8283, lon: 5.7869, visibles: [3, 4] }
+      { nom: "Manosque", lat: 43.8283, lon: 5.7869, visibles: [3, 4, 5] }
     ];
 
     function distanceKm(lat1, lon1, lat2, lon2) {
