@@ -309,12 +309,69 @@
       padding: 1rem;
     }
 
+    /* Compteur d'objets mystère (en haut à droite du cadre mystère) */
+    .compteur {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 2;
+      padding: .1rem .7rem;
+      border-radius: 999px;
+      background: #d4a82c;
+      color: #1a1205;
+      font: 1.1rem/1.5 "MedievalSharp", serif;
+      box-shadow: 0 0 10px rgba(212, 168, 44, .8);
+    }
+    .compteur.pop { animation: pop .6s ease-out; }
+    @keyframes pop {
+      0%   { transform: scale(1); }
+      35%  { transform: scale(1.7); box-shadow: 0 0 25px 8px rgba(255, 215, 0, .9); }
+      100% { transform: scale(1); }
+    }
+
+    /* Carte mystère qui s'envole vers le cadre mystère */
+    .jeton {
+      position: fixed;
+      z-index: 15;
+      width: min(60vw, 220px);
+      transform: translate(-50%, -50%) scale(1.3);
+      opacity: 0;
+      pointer-events: none;
+      border: 2px solid #ccc;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 0 40px 10px rgba(255, 215, 0, .6);
+      transition: opacity .6s ease;
+    }
+    .jeton img {
+      display: block;
+      width: 100%;
+      height: 140px;
+      object-fit: contain;
+      background: #f3f3f3;
+    }
+    .jeton p {
+      margin: 0;
+      padding: .8rem;
+    }
+    .jeton.apparait { opacity: 1; }
+    .jeton.vole {
+      opacity: .15;
+      transform: translate(-50%, -50%) scale(.25);
+      transition: left 1.2s cubic-bezier(.4, 0, .2, 1),
+                  top 1.2s cubic-bezier(.4, 0, .2, 1),
+                  transform 1.2s cubic-bezier(.4, 0, .2, 1),
+                  opacity 1.2s ease;
+    }
+
     /* Petits écrans (téléphones) : cadres un peu plus compacts */
     @media (max-width: 520px) {
       #texte h1 { font-size: 2.2rem; }
       #cadres { gap: 1rem; }
       .cadre img { height: 130px; }
       .cadre p { padding: .6rem; font-size: .9rem; }
+      .compteur { top: 5px; right: 5px; font-size: .9rem; padding: .05rem .5rem; }
     }
 
     /* Vif d'or et traînée */
@@ -380,7 +437,7 @@
         <span class="battant gauche"></span>
         <span class="battant droit"></span>
       </span>
-      <span class="invite">Joyeux Noël ✦</span>
+      <span class="invite">Joyeux Noël ✦ touchez la porte</span>
     </div>
   </div>
 
@@ -408,11 +465,11 @@
     </div>
     <div class="cadre">
       <img data-src="image2.jpg" alt="Objet 2">
-      <p data-message="Station météo qui déchire du tonnerre !"></p>
+      <p data-message="Station météo"></p>
     </div>
     <div class="cadre">
       <img data-src="image3.jpg" alt="Objet 3">
-      <p data-message="Banane de compétition de TOUTE BEAUTE"></p>
+      <p data-message="Sac vert"></p>
     </div>
     <div class="cadre">
       <img data-src="image4.png" alt="Objet 4">
@@ -429,16 +486,16 @@
   </div>
 
   <script>
-    const DEBUT = 43;          // début de la vidéo (secondes)
+    const DEBUT = 46;          // début de la vidéo (secondes)
     const FIN = 57;            // fin de la vidéo (secondes)
-    const INTERVALLE = 8;      // délai entre deux cadres (secondes)
+    const INTERVALLE = 8;      // délai entre deux objets (secondes)
     const DELAI_CENTRE = 2;    // temps passé au centre de l'écran (secondes)
     const DELAI_PORTE = 1600;  // temps entre le clic et l'effet de lumière (ms)
     const DELAI_SON = 3400;    // temps entre le clic et le retour du son (ms)
 
     const RAYON_KM = 50;
     const IMAGE_MYSTERE = "mystere.png";
-    const MESSAGE_MYSTERE = "Artéfact mystère à retrouver sous l'autre sapin";
+    const MESSAGE_MYSTERE = "Artéfact à retrouver sous l'autre sapin";
     // Index des images visibles selon la ville (0 = 1re image, 5 = 6e image)
     const VILLES = [
       { nom: "Vouziers", lat: 49.3986, lon: 4.6970, visibles: [0, 1, 2] },
@@ -456,7 +513,7 @@
     }
 
     // Lancée dès le chargement : renvoie la liste des images à montrer.
-    // Hors des deux zones (ou en cas d'erreur) : liste vide = toutes les images mystère.
+    // Hors des deux zones (ou en cas d'erreur) : liste vide = tout est mystère.
     const imagesVisibles = fetch("https://ipwho.is/")
       .then(r => r.json())
       .then(d => {
@@ -544,7 +601,7 @@
         const L = window.innerWidth, H = window.innerHeight;
         svg.setAttribute("viewBox", `0 0 ${L} ${H}`);
 
-        const NB = 10, PAUSE = 450;   // nombre d'éclairs, délai entre deux (ms)
+        const NB = 3, PAUSE = 450;   // nombre d'éclairs, délai entre deux (ms)
         for (let k = 0; k < NB; k++) {
           setTimeout(() => {
             const x0 = L * (0.2 + Math.random() * 0.6);
@@ -563,7 +620,7 @@
 
             zone.classList.toggle("fort", k === NB - 1);   // dernier éclair : plus blanc
             zone.classList.remove("flash");
-            void zone.offsetWidth;                          // relance l'animation
+         void zone.offsetWidth;                          // relance l'animation
             zone.classList.add("flash");
 
             if (k === 0 && auPremierEclair) setTimeout(auPremierEclair, 150);
@@ -586,6 +643,45 @@
       setTimeout(() => {
         cadre.classList.remove("centre");
         cadre.classList.add("visible");
+      }, DELAI_CENTRE * 1000);
+    }
+
+    // Ajoute 1 au compteur du cadre mystère (x1, x2, x3...)
+    function incrementerCompteur(carte) {
+      const compteur = carte.querySelector(".compteur");
+      const n = (parseInt(compteur.dataset.n, 10) || 0) + 1;
+      compteur.dataset.n = n;
+      compteur.textContent = "x" + n;
+      compteur.classList.remove("pop");
+      void compteur.offsetWidth;          // relance l'animation
+      compteur.classList.add("pop");
+    }
+
+    // Un nouvel objet mystère : une carte apparaît au centre, puis s'envole
+    // vers le cadre mystère, dont le compteur augmente à son arrivée
+    function ajouterObjetMystere(carte) {
+      const jeton = document.createElement("div");
+      jeton.className = "jeton";
+      jeton.innerHTML = `<img src="${IMAGE_MYSTERE}" alt="Image mystère"><p></p>`;
+      jeton.querySelector("p").textContent = MESSAGE_MYSTERE;
+      jeton.style.left = window.innerWidth / 2 + "px";
+      jeton.style.top = window.innerHeight / 2 + "px";
+      document.body.appendChild(jeton);
+
+      void jeton.offsetWidth;
+      jeton.classList.add("apparait");
+
+      setTimeout(() => {
+        const r = carte.getBoundingClientRect();
+        jeton.classList.remove("apparait");
+        jeton.classList.add("vole");
+        jeton.style.left = (r.left + r.width / 2) + "px";
+        jeton.style.top = (r.top + r.height / 2) + "px";
+
+        setTimeout(() => {
+          jeton.remove();
+          incrementerCompteur(carte);
+        }, 1200);
       }, DELAI_CENTRE * 1000);
     }
 
@@ -620,21 +716,38 @@
 
       // 3. À la fin de la vidéo
       setTimeout(async () => {
-        // Préparation des images et messages selon la zone
         const visibles = await imagesVisibles;
-        document.querySelectorAll(".cadre").forEach((cadre, i) => {
-          const img = cadre.querySelector("img");
-          const message = cadre.querySelector("p");
 
-          if (visibles.includes(i)) {
-            img.src = img.dataset.src;
-            message.textContent = message.dataset.message;
-          } else {
-            img.src = IMAGE_MYSTERE;
-            img.alt = "Image mystère";
-            message.textContent = MESSAGE_MYSTERE;
-          }
+        // Chaque emplacement : objet réel ou objet mystère, dans l'ordre d'apparition
+        const cadres = Array.from(document.querySelectorAll(".cadre"));
+        const ordre = cadres.map((cadre, i) => ({ cadre, mystere: !visibles.includes(i) }));
+
+        // Objets réels : image et message
+        ordre.filter(e => !e.mystere).forEach(e => {
+          const img = e.cadre.querySelector("img");
+          const message = e.cadre.querySelector("p");
+          img.src = img.dataset.src;
+          message.textContent = message.dataset.message;
         });
+
+        // Un seul cadre pour tous les objets mystère
+        const mysteres = ordre.filter(e => e.mystere).map(e => e.cadre);
+        const carteMystere = mysteres.length ? mysteres[0] : null;
+        if (carteMystere) {
+          const img = carteMystere.querySelector("img");
+          img.src = IMAGE_MYSTERE;
+          img.alt = "Image mystère";
+          carteMystere.querySelector("p").textContent = MESSAGE_MYSTERE;
+
+          const compteur = document.createElement("span");
+          compteur.className = "compteur";
+          compteur.dataset.n = 0;
+          compteur.textContent = "x0";
+          carteMystere.appendChild(compteur);
+
+          // Les autres cadres mystère sont retirés de la page
+          mysteres.slice(1).forEach(c => c.remove());
+        }
 
         // Éclairs : la vidéo disparaît au premier éclair
         await eclair(() => {
@@ -642,10 +755,23 @@
           document.getElementById("lecteur").src = "";
         });
 
-        // Puis le texte et les cadres
+        // Puis le texte et les objets, un toutes les INTERVALLE secondes
         document.getElementById("texte").classList.add("visible");
-        document.querySelectorAll(".cadre").forEach((cadre, i) => {
-          setTimeout(() => afficherCadre(cadre), i * INTERVALLE * 1000);
+        let premierMystere = true;
+        ordre.forEach((e, i) => {
+          setTimeout(() => {
+            if (!e.mystere) {
+              afficherCadre(e.cadre);
+            } else if (premierMystere) {
+              // 1er objet mystère : le cadre apparaît avec "x1"
+              premierMystere = false;
+              incrementerCompteur(carteMystere);
+              afficherCadre(carteMystere);
+            } else {
+              // Objets mystère suivants : la carte s'envole vers le cadre, "x2", "x3"...
+              ajouterObjetMystere(carteMystere);
+            }
+          }, i * INTERVALLE * 1000);
         });
       }, duree * 1000);
     }
