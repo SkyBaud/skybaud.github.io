@@ -311,6 +311,7 @@
 
     /* Compteur d'objets mystère (en haut à droite du cadre mystère) */
     .compteur {
+      display: none;              /* caché tant qu'il y a moins de 2 objets mystère */
       position: absolute;
       top: 8px;
       right: 8px;
@@ -322,11 +323,32 @@
       font: 1.1rem/1.5 "MedievalSharp", serif;
       box-shadow: 0 0 10px rgba(212, 168, 44, .8);
     }
+    .compteur.actif { display: block; }
     .compteur.pop { animation: pop .6s ease-out; }
     @keyframes pop {
       0%   { transform: scale(1); }
       35%  { transform: scale(1.7); box-shadow: 0 0 25px 8px rgba(255, 215, 0, .9); }
       100% { transform: scale(1); }
+    }
+
+    /* "+1" temporaire, affiché dans le cadre mystère avant l'incrément */
+    .plus-un {
+      position: absolute;
+      top: 35%;
+      left: 50%;
+      z-index: 3;
+      transform: translate(-50%, -50%);
+      font: 3rem/1 "MedievalSharp", serif;
+      color: #d4a82c;
+      text-shadow: 0 0 12px rgba(255, 215, 0, .9), 0 2px 4px rgba(0, 0, 0, .5);
+      pointer-events: none;
+      animation: plus-un 1.2s ease-out forwards;
+    }
+    @keyframes plus-un {
+      0%   { opacity: 0; transform: translate(-50%, -30%) scale(.5); }
+      25%  { opacity: 1; transform: translate(-50%, -50%) scale(1.25); }
+      70%  { opacity: 1; transform: translate(-50%, -60%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -90%) scale(1); }
     }
 
     /* Carte mystère qui s'envole vers le cadre mystère */
@@ -372,6 +394,7 @@
       .cadre img { height: 130px; }
       .cadre p { padding: .6rem; font-size: .9rem; }
       .compteur { top: 5px; right: 5px; font-size: .9rem; padding: .05rem .5rem; }
+      .plus-un { font-size: 2.2rem; }
     }
 
     /* Vif d'or et traînée */
@@ -490,6 +513,7 @@
     const FIN = 57;            // fin de la vidéo (secondes)
     const INTERVALLE = 8;      // délai entre deux objets (secondes)
     const DELAI_CENTRE = 2;    // temps passé au centre de l'écran (secondes)
+    const DELAI_PLUS_UN = 800; // temps entre l'apparition du "+1" et l'incrément (ms)
     const DELAI_PORTE = 1600;  // temps entre le clic et l'effet de lumière (ms)
     const DELAI_SON = 3400;    // temps entre le clic et le retour du son (ms)
 
@@ -598,8 +622,8 @@
       return new Promise(resolve => {
         const zone = document.getElementById("eclair");
         const svg = zone.querySelector("svg");
-        const L = window.innerWidth, H = window.innerHeight;
-        svg.setAttribute("viewBox", `0 0 ${L} ${H}`);
+        const L = window.innerWidth, H = window.innerHeigh;
+svg.setAttribute("viewBox", `0 0 ${L} ${H}`);
 
         const NB = 3, PAUSE = 450;   // nombre d'éclairs, délai entre deux (ms)
         for (let k = 0; k < NB; k++) {
@@ -620,7 +644,7 @@
 
             zone.classList.toggle("fort", k === NB - 1);   // dernier éclair : plus blanc
             zone.classList.remove("flash");
-         void zone.offsetWidth;                          // relance l'animation
+            void zone.offsetWidth;                          // relance l'animation
             zone.classList.add("flash");
 
             if (k === 0 && auPremierEclair) setTimeout(auPremierEclair, 150);
@@ -646,19 +670,32 @@
       }, DELAI_CENTRE * 1000);
     }
 
-    // Ajoute 1 au compteur du cadre mystère (x1, x2, x3...)
+    // Ajoute 1 au compteur du cadre mystère. Il n'est visible qu'à partir de x2.
     function incrementerCompteur(carte) {
       const compteur = carte.querySelector(".compteur");
       const n = (parseInt(compteur.dataset.n, 10) || 0) + 1;
       compteur.dataset.n = n;
       compteur.textContent = "x" + n;
-      compteur.classList.remove("pop");
-      void compteur.offsetWidth;          // relance l'animation
-      compteur.classList.add("pop");
+
+      if (n >= 2) {
+        compteur.classList.add("actif");
+        compteur.classList.remove("pop");
+        void compteur.offsetWidth;          // relance l'animation
+        compteur.classList.add("pop");
+      }
     }
 
-    // Un nouvel objet mystère : une carte apparaît au centre, puis s'envole
-    // vers le cadre mystère, dont le compteur augmente à son arrivée
+    // Affiche un "+1" temporaire dans le cadre mystère
+    function afficherPlusUn(carte) {
+      const plus = document.createElement("span");
+      plus.className = "plus-un";
+      plus.textContent = "+1";
+      carte.appendChild(plus);
+      setTimeout(() => plus.remove(), 1200);
+    }
+
+    // Un nouvel objet mystère : une carte apparaît au centre, puis s'envole vers
+    // le cadre mystère. À son arrivée : "+1", puis le compteur augmente.
     function ajouterObjetMystere(carte) {
       const jeton = document.createElement("div");
       jeton.className = "jeton";
@@ -680,7 +717,8 @@
 
         setTimeout(() => {
           jeton.remove();
-          incrementerCompteur(carte);
+          afficherPlusUn(carte);
+          setTimeout(() => incrementerCompteur(carte), DELAI_PLUS_UN);
         }, 1200);
       }, DELAI_CENTRE * 1000);
     }
@@ -718,21 +756,23 @@
       setTimeout(async () => {
         const visibles = await imagesVisibles;
 
-        // Chaque emplacement : objet réel ou objet mystère, dans l'ordre d'apparition
+        // Chaque emplacement : objet réel ou objet mystère
         const cadres = Array.from(document.querySelectorAll(".cadre"));
         const ordre = cadres.map((cadre, i) => ({ cadre, mystere: !visibles.includes(i) }));
 
         // Objets réels : image et message
-        ordre.filter(e => !e.mystere).forEach(e => {
-          const img = e.cadre.querySelector("img");
-          const message = e.cadre.querySelector("p");
+        const reels = ordre.filter(e => !e.mystere).map(e => e.cadre);
+        reels.forEach(cadre => {
+          const img = cadre.querySelector("img");
+          const message = cadre.querySelector("p");
           img.src = img.dataset.src;
           message.textContent = message.dataset.message;
         });
 
-        // Un seul cadre pour tous les objets mystère
+        // Un seul cadre pour tous les objets mystère, placé en dernier dans la grille
         const mysteres = ordre.filter(e => e.mystere).map(e => e.cadre);
-        const carteMystere = mysteres.length ? mysteres[0] : null;
+        const nbMysteres = mysteres.length;
+        const carteMystere = nbMysteres ? mysteres[0] : null;
         if (carteMystere) {
           const img = carteMystere.querySelector("img");
           img.src = IMAGE_MYSTERE;
@@ -747,6 +787,9 @@
 
           // Les autres cadres mystère sont retirés de la page
           mysteres.slice(1).forEach(c => c.remove());
+
+          // Le cadre mystère passe à la fin de la grille
+          document.getElementById("cadres").appendChild(carteMystere);
         }
 
         // Éclairs : la vidéo disparaît au premier éclair
@@ -755,24 +798,27 @@
           document.getElementById("lecteur").src = "";
         });
 
-        // Puis le texte et les objets, un toutes les INTERVALLE secondes
         document.getElementById("texte").classList.add("visible");
-        let premierMystere = true;
-        ordre.forEach((e, i) => {
+
+        // D'abord tous les objets réels, un toutes les INTERVALLE secondes
+        reels.forEach((cadre, i) => {
+          setTimeout(() => afficherCadre(cadre), i * INTERVALLE * 1000);
+        });
+
+        // Puis les objets mystère, toujours en dernier
+        for (let k = 0; k < nbMysteres; k++) {
           setTimeout(() => {
-            if (!e.mystere) {
-              afficherCadre(e.cadre);
-            } else if (premierMystere) {
-              // 1er objet mystère : le cadre apparaît avec "x1"
-              premierMystere = false;
+            if (k === 0) {
+              // 1er objet mystère : le cadre apparaît (sans compteur)
               incrementerCompteur(carteMystere);
               afficherCadre(carteMystere);
             } else {
-              // Objets mystère suivants : la carte s'envole vers le cadre, "x2", "x3"...
+              // Objets mystère suivants : la carte s'envole vers le cadre,
+              // puis "+1" et compteur x2, x3...
               ajouterObjetMystere(carteMystere);
             }
-          }, i * INTERVALLE * 1000);
-        });
+          }, (reels.length + k) * INTERVALLE * 1000);
+        }
       }, duree * 1000);
     }
 
